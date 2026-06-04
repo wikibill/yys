@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import ssl
 from dataclasses import dataclass, field
 from decimal import Decimal, ROUND_CEILING
 from html.parser import HTMLParser
@@ -25,6 +26,8 @@ MAX_DETAIL_BYTES = 64 * 1024 * 1024
 MAX_LISTING_BYTES = 1024 * 1024
 CACHE_TTL_SECONDS = 300
 CACHE_MAX_ENTRIES = 4
+NETWORK_RETRY_ATTEMPTS = 3
+NETWORK_RETRY_DELAYS = (0.25, 0.75)
 ITEM_ID_KEYS = ("item_id", "orderid", "order_id", "id", "serverid")
 PRICE_KEYS = ("price", "selling_price", "sell_price", "amount")
 TITLE_KEYS = ("title", "name", "equip_name", "item_name")
@@ -411,7 +414,7 @@ class CbgReader:
         except HTTPError as exc:
             raise ParseError(f"\u5546\u54c1\u57fa\u7840\u4fe1\u606f\u8fd4\u56de HTTP {exc.code}") from exc
         except URLError as exc:
-            raise ParseError(f"\u65e0\u6cd5\u8bfb\u53d6\u5546\u54c1\u57fa\u7840\u4fe1\u606f\uff1a{exc.reason}") from exc
+            raise ParseError(f"\u65e0\u6cd5\u8bfb\u53d6\u5546\u54c1\u57fa\u7840\u4fe1\u606f\uff1a{_describe_network_error(exc)}") from exc
         if len(body) > (MAX_DETAIL_BYTES if include_equip_desc else MAX_LISTING_BYTES):
             raise ParseError("\u5546\u54c1\u57fa\u7840\u4fe1\u606f\u8fc7\u5927")
         try:
@@ -433,7 +436,7 @@ class CbgReader:
         except HTTPError as exc:
             raise ParseError(f"\u85cf\u5b9d\u9601\u9875\u9762\u8fd4\u56de HTTP {exc.code}") from exc
         except URLError as exc:
-            raise ParseError(f"\u65e0\u6cd5\u8bfb\u53d6\u85cf\u5b9d\u9601\u9875\u9762\uff1a{exc.reason}") from exc
+            raise ParseError(f"\u65e0\u6cd5\u8bfb\u53d6\u85cf\u5b9d\u9601\u9875\u9762\uff1a{_describe_network_error(exc)}") from exc
         return parse_listing_html(final_url, html)
 
     def _read_json(self, url: str) -> Any:
@@ -448,7 +451,7 @@ class CbgReader:
         except HTTPError as exc:
             raise ParseError(f"\u8be6\u60c5\u6570\u636e\u8fd4\u56de HTTP {exc.code}") from exc
         except URLError as exc:
-            raise ParseError(f"\u65e0\u6cd5\u8bfb\u53d6\u8be6\u60c5\u6570\u636e\uff1a{exc.reason}") from exc
+            raise ParseError(f"\u65e0\u6cd5\u8bfb\u53d6\u8be6\u60c5\u6570\u636e\uff1a{_describe_network_error(exc)}") from exc
         if len(body) > MAX_DETAIL_BYTES:
             raise ParseError("\u8be6\u60c5\u6570\u636e\u8fc7\u5927")
         try:
@@ -470,15 +473,20 @@ class CbgReader:
         }
 
     def _open_with_retry(self, opener, request: Request):
-        for attempt in range(2):
+        for attempt in range(NETWORK_RETRY_ATTEMPTS):
             try:
                 return opener.open(request, timeout=self.timeout)
             except HTTPError:
                 raise
-            except URLError:
-                if attempt:
+            except URLError as exc:
+                if attempt >= NETWORK_RETRY_ATTEMPTS - 1 or not _is_retryable_url_error(exc):
                     raise
-                sleep(0.2)
+                sleep(NETWORK_RETRY_DELAYS[min(attempt, len(NETWORK_RETRY_DELAYS) - 1)])
+            except (ssl.SSLError, TimeoutError, ConnectionError, OSError) as exc:
+                wrapped = URLError(exc)
+                if attempt >= NETWORK_RETRY_ATTEMPTS - 1 or not _is_retryable_url_error(wrapped):
+                    raise wrapped from exc
+                sleep(NETWORK_RETRY_DELAYS[min(attempt, len(NETWORK_RETRY_DELAYS) - 1)])
 
 
 def _listing_identity_from_url(url: str) -> tuple[str | None, str | None]:
@@ -492,6 +500,38 @@ def _listing_identity_from_url(url: str) -> tuple[str | None, str | None]:
         return match.group(1), match.group(2)
     matches = re.findall(r"(?<!\d)(\d{6,})(?!\d)", parsed.path)
     return None, matches[-1] if matches else None
+
+
+def _is_retryable_url_error(exc: URLError) -> bool:
+    reason = getattr(exc, "reason", exc)
+    if isinstance(reason, (ssl.SSLError, TimeoutError, ConnectionError)):
+        return True
+    text = str(reason).lower()
+    return any(
+        marker in text
+        for marker in (
+            "unexpected_eof_while_reading",
+            "eof occurred",
+            "connection reset",
+            "connection aborted",
+            "timed out",
+            "timeout",
+            "temporarily unavailable",
+        )
+    )
+
+
+def _describe_network_error(exc: URLError) -> str:
+    reason = getattr(exc, "reason", exc)
+    text = str(reason)
+    lowered = text.lower()
+    if isinstance(reason, ssl.SSLError) or "unexpected_eof_while_reading" in lowered or "eof occurred" in lowered:
+        return "网络 SSL 连接被对端提前断开，已自动重试仍失败，请稍后重试或换网络再试"
+    if "timed out" in lowered or "timeout" in lowered:
+        return "网络连接超时，已自动重试仍失败，请稍后重试"
+    if "connection reset" in lowered or "connection aborted" in lowered:
+        return "网络连接被中断，已自动重试仍失败，请稍后重试"
+    return text
 
 
 def _find_first(value: Any, keys: tuple[str, ...]) -> Any:

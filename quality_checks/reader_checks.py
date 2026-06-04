@@ -1,7 +1,9 @@
+import ssl
 import unittest
 from threading import Thread
 from time import sleep
-from urllib.error import HTTPError
+from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 from cbg_reader.reader import (
     CbgReader,
@@ -303,3 +305,36 @@ class ListingDataTests(unittest.TestCase):
         self.assertEqual(result.detail_url, "embedded:get_equip_detail")
         self.assertEqual(result.equip_data["name"], "embedded role")
         self.assertEqual(result.title, "embedded listing")
+
+    def test_open_with_retry_retries_ssl_eof(self):
+        class FakeOpener:
+            calls = 0
+
+            def open(self, request, timeout):
+                self.calls += 1
+                if self.calls == 1:
+                    raise ssl.SSLError("[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol")
+                return "ok"
+
+        reader = CbgReader()
+        with patch("cbg_reader.reader.sleep", lambda _: None):
+            result = reader._open_with_retry(FakeOpener(), object())
+
+        self.assertEqual(result, "ok")
+
+    def test_ssl_eof_error_message_is_user_friendly_after_retries(self):
+        class FailingReader(CbgReader):
+            def _open_with_retry(self, opener, request):
+                raise URLError(
+                    ssl.SSLError(
+                        "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1006)"
+                    )
+                )
+
+        reader = FailingReader()
+        with self.assertRaises(ParseError) as context:
+            reader._read_equip_detail("20", "order-20-example")
+
+        message = str(context.exception)
+        self.assertIn("网络 SSL 连接被对端提前断开", message)
+        self.assertNotIn("_ssl.c", message)

@@ -49,8 +49,6 @@ Vite 会把 `/api` 和 `/health` 转发到 `http://127.0.0.1:8000`。
 - 契灵直接卡片化展示，并标注官方配置中可识别的术印/技能说明。
 - 阴阳术养成只展示阴阳师人物等级与每个技能的当前等级；被动技能只标注“被动”，不判断技能是否满级。
 - 满速御魂看板会高亮速度大于 `17.000` 的御魂，并提供输出、速度、命中抵抗、生存四类御魂跑分摘要。
-- 项目文件职责、代码行数和后续修改入口见 `docs/PROJECT_CODE_MAP.md`。
-- 后续继续加需求时的修改顺序、前后端入口和验收命令见 `docs/MODIFICATION_GUIDE_MAP.md`。
 - PVE 数据随报告生成，点击具体号位御魂可以查看完整属性。
 - 速度梯队在浏览器本地计算，1/2/3 个梯队都会自动撑满展示区域。
 
@@ -101,7 +99,7 @@ npm test
 npm run build
 
 cd ..
-python -m compileall -q cbg_reader tests scripts
-python -m unittest discover -s tests -v
-python -m tabnanny cbg_reader tests scripts
+python -m compileall -q cbg_reader quality_checks scripts
+python -m unittest discover -s quality_checks -p "*_checks.py" -v
+python -m tabnanny cbg_reader quality_checks scripts
 ```

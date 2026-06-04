@@ -15,11 +15,15 @@ NPM = "npm.cmd" if os.name == "nt" else "npm"
 
 CHECKS = (
     ("frontend type check", (NPM, "run", "lint"), FRONTEND_DIR),
-    ("frontend unit tests", (NPM, "test"), FRONTEND_DIR),
+    ("frontend unit checks", (NPM, "test"), FRONTEND_DIR),
     ("frontend production build", (NPM, "run", "build"), FRONTEND_DIR),
-    ("python compile check", (sys.executable, "-m", "compileall", "-q", "cbg_reader", "tests", "scripts"), PROJECT_ROOT),
-    ("python unit tests", (sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"), PROJECT_ROOT),
-    ("python tabnanny", (sys.executable, "-m", "tabnanny", "cbg_reader", "tests", "scripts"), PROJECT_ROOT),
+    ("python compile check", (sys.executable, "-m", "compileall", "-q", "cbg_reader", "quality_checks", "scripts"), PROJECT_ROOT),
+    (
+        "python unit checks",
+        (sys.executable, "-m", "unittest", "discover", "-s", "quality_checks", "-p", "*_checks.py", "-v"),
+        PROJECT_ROOT,
+    ),
+    ("python tabnanny", (sys.executable, "-m", "tabnanny", "cbg_reader", "quality_checks", "scripts"), PROJECT_ROOT),
 )
 
 

@@ -18,6 +18,8 @@ rendered_dom.json
 currency_name_result.json
 cbg_cookies.txt
 tmp_*
+docs/
+standalone_yzg_crawler.py
 frontend/node_modules/
 frontend/dist/
 frontend/*.tsbuildinfo

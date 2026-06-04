@@ -19,4 +19,5 @@ line-length = 100
 target-version = ["py311"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["quality_checks"]
+python_files = ["*_checks.py"]

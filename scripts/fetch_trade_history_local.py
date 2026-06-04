@@ -22,7 +22,7 @@ def main() -> int:
             {
                 "status": "disabled",
                 "error": DISABLED_MESSAGE,
-                "doc": "docs/TRADE_HISTORY_LOGIN.md",
+                "doc": "历史成交功能已暂停，仓库不再包含本地登录调试说明。",
             },
             ensure_ascii=False,
             indent=2,
