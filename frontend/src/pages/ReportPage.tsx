@@ -13,7 +13,6 @@ import { SkinGapSummary } from "../components/skins/SkinGapSummary";
 import { FullSpeedByPosition } from "../components/yuhun/FullSpeedByPosition";
 import { PveDataPanel } from "../components/yuhun/PveDataPanel";
 import { SpeedTierPanel } from "../components/yuhun/SpeedTierPanel";
-import { YuhunScorePanel } from "../components/yuhun/YuhunScorePanel";
 import type { ReportResponse } from "../types/report";
 
 const navItems = [
@@ -143,7 +142,12 @@ export function ReportPage() {
 
           <div id="assets">
             <SectionCard title="资产" eyebrow="ASSETS">
-              <AssetList categories={view.assets.categories} items={view.assets.items} drawPower={view.assets.draw_power} />
+              <AssetList
+                categories={view.assets.categories}
+                items={view.assets.items}
+                drawPower={view.assets.draw_power}
+                specialSkinCards={view.skins.special_skin_cards}
+              />
             </SectionCard>
           </div>
 
@@ -177,8 +181,11 @@ export function ReportPage() {
               <FullSpeedByPosition groups={view.yuhun.full_speed_summary} />
             </SectionCard>
 
-            <SectionCard title="御魂跑分" eyebrow="YUHUN SCORE">
-              <YuhunScorePanel score={view.yuhun.score_summary} />
+            <SectionCard title="速度梯队" eyebrow="SPEED TIERS">
+              <p className="quiet">
+                默认展示散件前三梯队。你可以切换到效果命中、效果抵抗或指定套装，重新查看速度梯队。
+              </p>
+              <SpeedTierPanel initial={view.yuhun.default_speed_tiers} model={view.speed_model} url={url} />
             </SectionCard>
 
             <div id="pve">
@@ -186,13 +193,6 @@ export function ReportPage() {
                 <PveDataPanel data={view.pve} />
               </SectionCard>
             </div>
-
-            <SectionCard title="速度梯队" eyebrow="SPEED TIERS">
-              <p className="quiet">
-                默认展示散件前三梯队。你可以切换到效果命中、效果抵抗或指定套装，重新查看速度梯队。
-              </p>
-              <SpeedTierPanel initial={view.yuhun.default_speed_tiers} model={view.speed_model} url={url} />
-            </SectionCard>
           </div>
 
           <div id="other">

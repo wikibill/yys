@@ -1,9 +1,12 @@
-import { Images, Ticket, WandSparkles } from "lucide-react";
+import { useState } from "react";
+import { Images, WandSparkles } from "lucide-react";
 import type { ReportView } from "../../types/report";
 import { SummaryCardGrid } from "../common/SummaryCardGrid";
 import { Badge } from "../ui/Badge";
 import { EmptyState } from "../ui/EmptyState";
 import { Panel, PanelHeader } from "../ui/Panel";
+
+type SkinCategory = ReportView["skins"]["categories"][number];
 
 export function SkinGapSummary({
   frames,
@@ -12,6 +15,8 @@ export function SkinGapSummary({
   skins: ReportView["skins"];
   frames: ReportView["frames"];
 }) {
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+
   return (
     <div className="skin-dashboard">
       <SummaryCardGrid
@@ -38,50 +43,34 @@ export function SkinGapSummary({
           </div>
           <p>
             已拥有式神皮肤 {skins.owned_count} 个，典藏与臻藏 {skins.collection_skin_count} 个，风姿度 {skins.fengzidu}。
-            高价值头像框 {frames.valuable.length} 个，其余普通头像框暂不展示。
+            高价值头像框 {frames.valuable.length} 个，普通头像框暂不展示。
           </p>
         </div>
       </Panel>
 
       <div className="skin-category-grid">
         {skins.categories.map((category) => (
-          <article className="skin-category-card" key={category.key}>
-            <header>
-              <div>
-                <span className="skin-category-icon"><WandSparkles className="h-4 w-4" />{category.display_mode === "missing" ? "缺口摘要" : "拥有摘要"}</span>
-                <h3>{category.label}</h3>
-              </div>
-              <Badge tone={category.complete ? "success" : "warm"}>{category.owned_count} / {category.catalog_count}</Badge>
-            </header>
-            <p>{category.complete ? "已经全部拥有" : `缺少 ${category.missing_count} 个`}</p>
-            {category.display_items.length > 0 ? (
-              <>
-                <small>{category.display_mode === "missing" ? "尚未拥有" : "已经拥有"}</small>
-                <div className="skin-chip-grid">
-                  {category.display_items.map((skin) => <span key={skin.id}>{skin.name ?? skin.id}</span>)}
-                </div>
-                {category.remaining_count > 0 && (
-                  <small>另有 {category.remaining_count} 项未展示，当前保留摘要视图。</small>
-                )}
-              </>
-            ) : (
-              <small>{category.complete ? "这一类已经齐全" : "暂无可展示摘要"}</small>
-            )}
-          </article>
+          <SkinCategoryCard
+            category={category}
+            expanded={expandedKey === category.key}
+            key={category.key}
+            onExpand={() => setExpandedKey(category.key)}
+            onLeave={() => setExpandedKey(null)}
+          />
         ))}
       </div>
 
-      <Panel className="skin-special-panel">
+      <Panel className="skin-special-panel skin-frame-panel">
         <PanelHeader
           title="高价值头像框"
-          subtitle="头像框归入皮肤收藏区域，只展示高价值头像框。"
+          subtitle="仅保留高价值头像框的小卡片摘要。"
           action={<Badge tone={frames.valuable.length ? "success" : "muted"}>{frames.valuable.length} 个</Badge>}
         />
         {frames.valuable.length ? (
-          <div className="skin-special-grid">
+          <div className="skin-special-grid skin-frame-grid">
             {frames.valuable.map((item) => (
-              <article className="skin-special-card" key={item.id}>
-                <Images className="h-5 w-5" />
+              <article className="skin-special-card skin-frame-card" key={item.id}>
+                <Images className="h-4 w-4" />
                 <strong>{item.name}</strong>
                 <span>× {item.count}</span>
               </article>
@@ -91,23 +80,54 @@ export function SkinGapSummary({
           <EmptyState title="暂无高价值头像框" description="公开数据中没有识别到高价值头像框。" />
         )}
       </Panel>
-
-      {skins.special_skin_cards.length > 0 ? (
-        <Panel className="skin-special-panel">
-          <PanelHeader title="特殊皮肤券" subtitle="藏宝阁公开数据中可识别的特殊皮肤兑换资源。" action={<Badge tone="success">{skins.special_skin_cards.length} 类</Badge>} />
-          <div className="skin-special-grid">
-            {skins.special_skin_cards.map((item) => (
-              <article className="skin-special-card" key={`${item.source}-${item.id}`}>
-                <Ticket className="h-5 w-5" />
-                <strong>{item.name ?? item.id}</strong>
-                <span>× {item.count}</span>
-              </article>
-            ))}
-          </div>
-        </Panel>
-      ) : (
-        <EmptyState title="暂无特殊皮肤券" description="公开数据中没有识别到特殊皮肤兑换资源。" />
-      )}
     </div>
   );
+}
+
+function SkinCategoryCard({
+  category,
+  expanded,
+  onExpand,
+  onLeave,
+}: {
+  category: SkinCategory;
+  expanded: boolean;
+  onExpand: () => void;
+  onLeave: () => void;
+}) {
+  const items = expanded ? fullSkinItems(category) : category.display_items;
+  return (
+    <article className={`skin-category-card ${expanded ? "skin-category-card-expanded" : ""}`} onMouseLeave={onLeave}>
+      <header>
+        <div>
+          <span className="skin-category-icon"><WandSparkles className="h-4 w-4" />{category.display_mode === "missing" ? "缺口摘要" : "拥有摘要"}</span>
+          <h3>{category.label}</h3>
+        </div>
+        <Badge tone={category.complete ? "success" : "warm"}>{category.owned_count} / {category.catalog_count}</Badge>
+      </header>
+      <p>{category.complete ? "已经全部拥有" : `缺少 ${category.missing_count} 个`}</p>
+      {items.length > 0 ? (
+        <>
+          <small>{category.display_mode === "missing" ? "尚未拥有" : "已经拥有"}</small>
+          <div className="skin-chip-grid">
+            {items.map((skin) => <span key={skin.id}>{skin.name ?? skin.id}</span>)}
+          </div>
+          {category.remaining_count > 0 && !expanded && (
+            <button className="skin-expand-button" onClick={onExpand} type="button">
+              另有 {category.remaining_count} 项未展示，当前保留摘要视图。
+            </button>
+          )}
+        </>
+      ) : (
+        <small>{category.complete ? "这一类已经齐全" : "暂无可展示摘要"}</small>
+      )}
+    </article>
+  );
+}
+
+function fullSkinItems(category: SkinCategory) {
+  if (category.display_mode === "missing") {
+    return category.missing?.length ? category.missing : category.display_items;
+  }
+  return category.owned?.length ? category.owned : category.display_items;
 }

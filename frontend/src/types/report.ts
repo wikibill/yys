@@ -1,4 +1,5 @@
 export type CountItem = { key?: string; label: string; count: number; value?: string | number; source?: string };
+export type SpecialSkinCard = { id: string; name?: string; count: number; source: string };
 export type AssetCategory = {
   key: string;
   label: string;
@@ -194,8 +195,10 @@ export type ReportView = {
       display_mode: "missing" | "owned";
       display_items: { id: string; name?: string }[];
       remaining_count: number;
+      owned?: { id: string; name?: string }[];
+      missing?: { id: string; name?: string }[];
     }[];
-    special_skin_cards: { id: string; name?: string; count: number; source: string }[];
+    special_skin_cards: SpecialSkinCard[];
   };
   hunlings: {
     count: number;

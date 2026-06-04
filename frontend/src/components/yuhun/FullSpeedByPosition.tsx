@@ -21,7 +21,7 @@ export function FullSpeedByPosition({ groups }: { groups: FullSpeedGroup[] }) {
                       {item.landmark_label ? <span className="landmark-tag">{item.landmark_label}</span> : null}
                       {item.name}
                     </span>
-                    <Badge tone={isHighSpeed ? "speed" : "warm"}>+{item.speed.toFixed(3)}</Badge>
+                    <Badge tone={isHighSpeed ? "danger" : "warm"}>+{item.speed.toFixed(2)}</Badge>
                   </div>
                 );
               })

@@ -222,5 +222,7 @@ def _present_skin_category(category: dict[str, Any]) -> dict[str, Any]:
             "display_mode",
             "display_items",
             "remaining_count",
+            "owned",
+            "missing",
         )
     }

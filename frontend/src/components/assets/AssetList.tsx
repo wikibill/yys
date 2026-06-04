@@ -1,5 +1,5 @@
 import { Coins, Gem, Sparkles, Ticket } from "lucide-react";
-import type { AssetCategory, CountItem, DrawPower } from "../../types/report";
+import type { AssetCategory, CountItem, DrawPower, SpecialSkinCard } from "../../types/report";
 import { Badge } from "../ui/Badge";
 import { Panel, PanelHeader } from "../ui/Panel";
 
@@ -7,13 +7,15 @@ export function AssetList({
   categories = [],
   drawPower,
   items,
+  specialSkinCards = [],
 }: {
   categories?: AssetCategory[];
   items: CountItem[];
   drawPower?: DrawPower;
+  specialSkinCards?: SpecialSkinCard[];
 }) {
-  const featuredItems = items.slice(0, 6);
-  const otherItems = items.slice(6);
+  const featuredItems = items.filter(isDisplayableAssetItem).slice(0, 8);
+  const displayCategories = normalizeCategories(categories);
 
   return (
     <div className="asset-dashboard">
@@ -46,42 +48,32 @@ export function AssetList({
         </div>
       </Panel>
 
-      {categories.length > 0 && (
+      {(displayCategories.length > 0 || specialSkinCards.length > 0) && (
         <Panel className="asset-other-panel">
           <PanelHeader
             title="资产分类细览"
-            subtitle="按货币资产、皮肤道具、曜之阁、六星结界卡、加成时间和其余资产汇总，包含公开 JSON 与详情页摘要字符串识别。"
-            action={<Badge tone="muted">{categories.length} 类</Badge>}
+            subtitle="只保留可读名称的资产项；没有中文名称、只暴露后端 id 的临时资产暂不展示。"
+            action={<Badge tone="muted">{displayCategories.length + (specialSkinCards.length ? 1 : 0)} 类</Badge>}
           />
           <div className="asset-category-grid">
-            {categories.map((category) => (
-              <article className="asset-category-card" key={category.key}>
+            {displayCategories.map((category) => (
+              <AssetCategoryCard category={category} key={category.key} />
+            ))}
+            {specialSkinCards.length > 0 && (
+              <article className="asset-category-card asset-special-skin-card">
                 <header>
-                  <strong>{category.label}</strong>
-                  <Badge tone={category.non_zero_count ? "success" : "muted"}>{category.non_zero_count} 项</Badge>
+                  <strong>特殊皮肤券</strong>
+                  <Badge tone="success">{specialSkinCards.length} 类</Badge>
                 </header>
-                {category.items.length ? (
-                  <div className="asset-chip-grid">
-                    {category.items.map((item) => (
-                      <AssetChip item={item} key={item.key ?? item.label} />
-                    ))}
-                  </div>
-                ) : (
-                  <p>公开数据中暂未识别到这一类资产。</p>
-                )}
+                <div className="asset-chip-grid">
+                  {specialSkinCards.map((item) => (
+                    <span key={`${item.source}-${item.id}`}>
+                      <b>{item.name ?? item.id}</b>: {item.count}
+                    </span>
+                  ))}
+                </div>
               </article>
-            ))}
-          </div>
-        </Panel>
-      )}
-
-      {!categories.length && otherItems.length > 0 && (
-        <Panel className="asset-other-panel">
-          <PanelHeader title="其他资产" subtitle="保持“资产名称: 数量”的简洁展示，不再做多级菜单。" />
-          <div className="asset-chip-grid">
-            {otherItems.map((item) => (
-              <AssetChip item={item} key={item.key ?? item.label} />
-            ))}
+            )}
           </div>
         </Panel>
       )}
@@ -89,8 +81,30 @@ export function AssetList({
   );
 }
 
+function AssetCategoryCard({ category }: { category: AssetCategory }) {
+  const isYaozhige = category.key === "yaozhige";
+  const yaozhigeOpen = isYaozhige && category.items.some((item) => `${item.label}${item.value ?? ""}`.includes("开启"));
+  return (
+    <article className="asset-category-card">
+      <header>
+        <strong>{category.label}</strong>
+        <Badge tone={category.non_zero_count ? "success" : "muted"}>{category.non_zero_count} 项</Badge>
+      </header>
+      {category.items.length ? (
+        <div className="asset-chip-grid">
+          {category.items.map((item) => (
+            <AssetChip item={item} labelOnly={yaozhigeOpen} key={item.key ?? item.label} />
+          ))}
+        </div>
+      ) : (
+        <p>公开数据中暂未识别到这一类资产。</p>
+      )}
+    </article>
+  );
+}
+
 function AssetCard({ item, index }: { item: CountItem; index: number }) {
-  const Icon = index === 0 ? Gem : index <= 2 ? Ticket : Coins;
+  const Icon = index === 0 ? Gem : index <= 3 ? Ticket : Coins;
   return (
     <article className="asset-card">
       <div>
@@ -102,10 +116,59 @@ function AssetCard({ item, index }: { item: CountItem; index: number }) {
   );
 }
 
-function AssetChip({ item }: { item: CountItem }) {
+function AssetChip({ item, labelOnly = false }: { item: CountItem; labelOnly?: boolean }) {
+  if (labelOnly) {
+    return <span><b>{item.label}</b></span>;
+  }
   return (
     <span>
       <b>{item.label}</b>: {item.value ?? item.count}
     </span>
   );
+}
+
+function normalizeCategories(categories: AssetCategory[]) {
+  const hiddenKeys = new Set(["skin_tools"]);
+  const currency = categories.find((category) => category.key === "currency");
+  const misc = categories.find((category) => category.key === "misc_assets");
+  const mergedCurrencyItems = dedupeItems([
+    ...(currency?.items ?? []),
+    ...(misc?.items ?? []),
+  ].filter(isDisplayableAssetItem));
+
+  return categories
+    .filter((category) => !hiddenKeys.has(category.key) && category.key !== "misc_assets")
+    .map((category) => {
+      const items = category.key === "currency"
+        ? mergedCurrencyItems
+        : category.items.filter(isDisplayableAssetItem);
+      return {
+        ...category,
+        items,
+        item_count: items.length,
+        non_zero_count: items.filter((item) => Number(item.count ?? 0) !== 0 || item.value).length,
+      };
+    })
+    .filter((category) => category.items.length > 0 || category.key === "yaozhige");
+}
+
+function dedupeItems(items: CountItem[]) {
+  const seen = new Set<string>();
+  const result: CountItem[] = [];
+  for (const item of items) {
+    const key = item.key ?? item.label;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(item);
+  }
+  return result;
+}
+
+function isDisplayableAssetItem(item: CountItem) {
+  const label = String(item.label ?? "");
+  const key = String(item.key ?? "");
+  if (!label || label === key) return false;
+  if (/^currency_\d+$/.test(label)) return false;
+  if (/^[a-z_]+\./.test(label)) return false;
+  return true;
 }
