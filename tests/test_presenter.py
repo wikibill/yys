@@ -89,6 +89,30 @@ class PresentReportTests(unittest.TestCase):
         self.assertEqual(categories["yaozhige"]["items"][0]["value"], "已开启")
         self.assertEqual(categories["realm_cards"]["items"][0]["count"], 2)
 
+    def test_hides_fallback_misc_asset_labels_from_frontend_view(self):
+        report = present_report(
+            {},
+            {
+                "assets": {
+                    "categories": [
+                        {
+                            "key": "misc_assets",
+                            "label": "其余资产",
+                            "items": [
+                                {"key": "currency_490017", "label": "其余资产 490017", "count": 2},
+                                {"key": "currency_490018", "label": "其余资产_490018", "count": 3},
+                                {"key": "currency_900217", "label": "大蛇的逆鳞", "count": 253},
+                            ],
+                        }
+                    ]
+                }
+            },
+            {},
+        )
+
+        items = report["assets"]["categories"][0]["items"]
+        self.assertEqual(items, [{"key": "currency_900217", "label": "大蛇的逆鳞", "count": 253, "value": 253, "source": None}])
+
     def test_preserves_performance_metrics_for_overview(self):
         performance = {"total_ms": 123.4, "analyze_yuhun_ms": 12.3, "cache_hit": False}
 

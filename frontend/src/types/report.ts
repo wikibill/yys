@@ -250,6 +250,40 @@ export type ReportResponse = {
   report_view: ReportView;
 };
 
+export type RenderedYzgItem = {
+  name?: string;
+};
+
+export type RenderedKvItem = {
+  label?: string;
+  value?: string;
+  title?: string;
+};
+
+export type RenderedSummary = {
+  schema_version: string;
+  title?: string;
+  captured_at?: string;
+  saved?: { file?: string };
+  yzg: {
+    found: boolean;
+    enabled: boolean;
+    statusText?: string;
+    contents: string[];
+    items: RenderedYzgItem[];
+  };
+  kv_lists: {
+    count: number;
+    item_count: number;
+    items: RenderedKvItem[];
+    lists: {
+      index: number;
+      title?: string;
+      items: RenderedKvItem[];
+    }[];
+  };
+};
+
 export type SpeedModelItem = {
   uuid: string;
   name: string;

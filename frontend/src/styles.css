@@ -380,6 +380,107 @@
     @apply mt-1 block break-words text-sm font-black text-ink;
   }
 
+  .rendered-dashboard {
+    @apply mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[0.9fr_0.9fr_1.4fr];
+  }
+
+  .rendered-hero-card {
+    @apply bg-gradient-to-br from-amber-50/95 via-white/90 to-red-50/60;
+  }
+
+  .rendered-save-card {
+    @apply bg-gradient-to-br from-blue-50/90 via-white/90 to-sky-50/60;
+  }
+
+  .rendered-kv-card {
+    @apply xl:row-span-2;
+  }
+
+  .rendered-card-title {
+    @apply flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-muted;
+  }
+
+  .rendered-card-title svg {
+    @apply text-cinnabar;
+  }
+
+  .rendered-hero-card strong,
+  .rendered-save-card strong {
+    @apply mt-2 block break-words text-3xl font-black text-cinnabar;
+  }
+
+  .rendered-hero-card p,
+  .rendered-save-card p {
+    @apply mt-2 text-sm leading-6 text-muted;
+  }
+
+  .rendered-chip-grid {
+    @apply mt-3 flex max-h-44 flex-wrap gap-2 overflow-y-auto;
+    scrollbar-width: none;
+  }
+
+  .rendered-yzg-all {
+    @apply max-h-72;
+  }
+
+  .rendered-chip-grid::-webkit-scrollbar,
+  .rendered-kv-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rendered-chip-grid span {
+    @apply rounded-xl border border-amber-100 bg-white/80 px-2.5 py-1 text-xs font-bold text-[#713a2b];
+  }
+
+  .rendered-hero-card small {
+    @apply mt-3 block text-xs font-bold text-muted;
+  }
+
+  .rendered-stat-grid {
+    @apply mt-3 grid grid-cols-3 gap-2;
+  }
+
+  .rendered-stat-grid span {
+    @apply rounded-2xl border border-blue-100 bg-white/75 px-3 py-2 text-xs font-bold text-muted;
+  }
+
+  .rendered-stat-grid b {
+    @apply block text-base font-black text-blue-700;
+  }
+
+  .rendered-kv-grid {
+    @apply mt-3 grid max-h-[520px] grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2;
+    scrollbar-width: none;
+  }
+
+  .rendered-kv-grid div {
+    @apply rounded-2xl border border-line bg-white/80 p-3;
+  }
+
+  .rendered-kv-grid span {
+    @apply block text-xs font-bold text-muted;
+  }
+
+  .rendered-kv-grid strong {
+    @apply mt-1 block text-sm font-black text-ink;
+  }
+
+  .rendered-kv-grid b {
+    @apply mt-1 block text-lg font-black text-cinnabar;
+  }
+
+  .rendered-loading {
+    @apply mt-3 rounded-2xl border border-blue-100 bg-blue-50/80 px-4 py-3 text-sm;
+  }
+
+  .rendered-loading strong {
+    @apply block font-black text-blue-700;
+  }
+
+  .rendered-loading span {
+    @apply mt-1 block text-muted;
+  }
+
   .hero-card-grid,
   .skin-category-grid {
     @apply mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3;

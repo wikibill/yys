@@ -161,7 +161,11 @@ def _present_asset_categories(assets: dict[str, Any], summary: dict[str, Any]) -
 
     for category in assets.get("categories") or []:
         key = str(category.get("key") or "")
-        display_items = [_present_asset_item(item) for item in category.get("items") or []]
+        display_items = [
+            _present_asset_item(item)
+            for item in category.get("items") or []
+            if _is_presentable_asset_item(item)
+        ]
         display_items.extend(_present_asset_item(item) for item in text_by_category.pop(key, []))
         display_items = _dedupe_asset_items(display_items)
         categories.append(
@@ -195,6 +199,19 @@ def _present_asset_item(item: dict[str, Any]) -> dict[str, Any]:
         "value": item.get("value", item.get("count", 0)),
         "source": item.get("source"),
     }
+
+
+def _is_presentable_asset_item(item: dict[str, Any]) -> bool:
+    label = str(item.get("label") or item.get("key") or "")
+    if _is_fallback_asset_label(label):
+        return False
+    return True
+
+
+def _is_fallback_asset_label(label: str) -> bool:
+    compact = label.strip().replace("_", " ").replace("-", " ")
+    parts = compact.split()
+    return len(parts) == 2 and parts[0] == "其余资产" and parts[1].isdigit()
 
 
 def _dedupe_asset_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:

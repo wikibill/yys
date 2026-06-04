@@ -128,7 +128,7 @@ function AssetChip({ item, labelOnly = false }: { item: CountItem; labelOnly?: b
 }
 
 function normalizeCategories(categories: AssetCategory[]) {
-  const hiddenKeys = new Set(["skin_tools"]);
+  const hiddenKeys = new Set(["skin_tools", "yaozhige"]);
   const currency = categories.find((category) => category.key === "currency");
   const misc = categories.find((category) => category.key === "misc_assets");
   const mergedCurrencyItems = dedupeItems([
@@ -149,7 +149,7 @@ function normalizeCategories(categories: AssetCategory[]) {
         non_zero_count: items.filter((item) => Number(item.count ?? 0) !== 0 || item.value).length,
       };
     })
-    .filter((category) => category.items.length > 0 || category.key === "yaozhige");
+    .filter((category) => category.items.length > 0);
 }
 
 function dedupeItems(items: CountItem[]) {
@@ -169,6 +169,7 @@ function isDisplayableAssetItem(item: CountItem) {
   const key = String(item.key ?? "");
   if (!label || label === key) return false;
   if (/^currency_\d+$/.test(label)) return false;
+  if (/^其余资产[\s_-]*\d+$/.test(label)) return false;
   if (/^[a-z_]+\./.test(label)) return false;
   return true;
 }

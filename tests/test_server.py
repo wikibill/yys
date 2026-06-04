@@ -11,6 +11,7 @@ from cbg_reader.server import (
     _pve_data_payload,
     _page_text_payload,
     _report_payload,
+    _rendered_summary_payload,
     _section_payload,
     _server_url,
     _yuhun_items_payload,
@@ -69,6 +70,15 @@ class ReportPayloadTests(unittest.TestCase):
         self.assertEqual(payload["report_view"]["overview"]["name"], "role")
         self.assertNotIn("equip_data", payload)
         self.assertNotIn("role_analysis", payload)
+
+    def test_rendered_summary_payload_calls_crawler(self):
+        with patch("cbg_reader.server.crawl_rendered_summary") as crawl:
+            crawl.return_value = {"schema_version": "rendered-summary:v1", "yzg": {"enabled": True}}
+
+            payload = _rendered_summary_payload({"url": "https://yys.cbg.163.com/cgi/mweb/equip/11/order"})
+
+        self.assertTrue(payload["yzg"]["enabled"])
+        crawl.assert_called_once_with("https://yys.cbg.163.com/cgi/mweb/equip/11/order", wait_ms=8000)
 
     def test_ai_context_payload_contains_machine_readable_summary(self):
         listing = ListingData(

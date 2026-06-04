@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 from .analysis.yuhun.damage import pve_data_metrics
 from .analysis.page_text import build_page_text_context, page_text_evidence
 from .reader import CbgReader, ListingData, ParseError
+from .rendered_summary import crawl_rendered_summary
 from .yuhun import build_speed_client_model, build_speed_tiers
 
 STATIC_DIR = Path(__file__).with_name("static")
@@ -61,6 +62,9 @@ class RequestHandler(BaseHTTPRequestHandler):
         path = self._path()
         try:
             payload = self._read_payload()
+            if path == "/api/rendered-summary":
+                self._send_json(200, _rendered_summary_payload(payload))
+                return
             result = self._read_listing(
                 payload,
                 quick=path == "/api/report/quick" or (path == "/api/report/page-text" and bool(payload.get("quick"))),
@@ -168,6 +172,14 @@ def _report_payload(result: ListingData) -> dict[str, Any]:
         "detail_version": result.detail_version,
         "report_view": result.report_view,
     }
+
+
+def _rendered_summary_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    url = payload.get("url")
+    if not isinstance(url, str) or not url.strip():
+        raise ParseError("请提供 url 字段")
+    wait_ms = max(1000, min(30000, int(payload.get("wait_ms") or 8000)))
+    return crawl_rendered_summary(url.strip(), wait_ms=wait_ms)
 
 
 def _ai_context_payload(result: ListingData) -> dict[str, Any]:

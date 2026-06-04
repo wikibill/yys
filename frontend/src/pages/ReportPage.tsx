@@ -1,22 +1,23 @@
 import { useRef, useState } from "react";
-import { Boxes, ChartNoAxesCombined, Coins, Images, ScrollText, Sparkles, UserRound } from "lucide-react";
-import { fetchPveData, fetchQuickReport, fetchReport } from "../api/client";
+import { Boxes, ChartNoAxesCombined, Coins, Globe, Images, ScrollText, Sparkles, UserRound } from "lucide-react";
+import { fetchPveData, fetchQuickReport, fetchRenderedSummary, fetchReport } from "../api/client";
 import { AssetList } from "../components/assets/AssetList";
 import { SectionCard } from "../components/common/SectionCard";
 import { SummaryCardGrid } from "../components/common/SummaryCardGrid";
 import { HeroGallerySummary } from "../components/heroes/HeroGallerySummary";
 import { ParseForm } from "../components/layout/ParseForm";
-import { KeyMetricsStrip } from "../components/overview/KeyMetricsStrip";
 import { ListingOverview } from "../components/overview/ListingOverview";
 import { OtherCollection } from "../components/overview/OtherCollection";
+import { RenderedOfficialSummary } from "../components/rendered/RenderedOfficialSummary";
 import { SkinGapSummary } from "../components/skins/SkinGapSummary";
 import { FullSpeedByPosition } from "../components/yuhun/FullSpeedByPosition";
 import { PveDataPanel } from "../components/yuhun/PveDataPanel";
 import { SpeedTierPanel } from "../components/yuhun/SpeedTierPanel";
-import type { ReportResponse } from "../types/report";
+import type { RenderedSummary, ReportResponse } from "../types/report";
 
 const navItems = [
   ["overview", "总览", UserRound],
+  ["highlights", "亮点", Globe],
   ["assets", "资产", Coins],
   ["heroes", "式神", Sparkles],
   ["skins", "皮肤", Images],
@@ -40,6 +41,9 @@ export function ReportPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [renderedLoading, setRenderedLoading] = useState(false);
+  const [renderedError, setRenderedError] = useState("");
+  const [renderedSummary, setRenderedSummary] = useState<RenderedSummary>();
   const [loadStage, setLoadStage] = useState<LoadStage>("idle");
   const requestId = useRef(0);
 
@@ -52,6 +56,9 @@ export function ReportPage() {
     setError("");
     setUrl(nextUrl);
     setReport(undefined);
+    setRenderedSummary(undefined);
+    setRenderedError("");
+    setRenderedLoading(false);
     setLoadStage("quick");
     try {
       const quickReport = await fetchQuickReport(nextUrl);
@@ -59,6 +66,7 @@ export function ReportPage() {
       setReport(quickReport);
       setLoading(false);
       setDetailLoading(true);
+      loadRenderedSummary(nextUrl, currentRequestId);
       setLoadStage("detail");
 
       try {
@@ -99,7 +107,23 @@ export function ReportPage() {
     }
   }
 
+  async function loadRenderedSummary(nextUrl: string, currentRequestId: number) {
+    setRenderedLoading(true);
+    setRenderedError("");
+    try {
+      const summary = await fetchRenderedSummary(nextUrl);
+      if (requestId.current !== currentRequestId) return;
+      setRenderedSummary(summary);
+    } catch (reason) {
+      if (requestId.current !== currentRequestId) return;
+      setRenderedError(`账号亮点读取失败：${reason instanceof Error ? reason.message : "读取失败"}`);
+    } finally {
+      if (requestId.current === currentRequestId) setRenderedLoading(false);
+    }
+  }
+
   const view = report?.report_view;
+  const detailReady = Boolean(view && !report?.partial);
 
   return (
     <main className="page-shell">
@@ -117,89 +141,103 @@ export function ReportPage() {
 
       {view && (
         <>
-          <nav className="report-nav">
-            {navItems.map(([id, label, Icon]) => (
-              <a href={`#${id}`} key={id}>
-                <Icon className="mr-1.5 inline h-4 w-4" />
-                {label}
-              </a>
-            ))}
-          </nav>
-
-          <KeyMetricsStrip view={view} />
-          {detailLoading && (
-            <div className="data-note">
-              <strong>基础信息已加载</strong>
-              <span>御魂、式神、资产、皮肤和 PVE 详情正在后台继续读取，完成后会自动刷新。</span>
-            </div>
-          )}
-
           <div id="overview">
             <SectionCard title={`${view.overview.name ?? "角色"} · 账号概览`} eyebrow="OVERVIEW">
               <ListingOverview overview={view.overview} listingUrl={url} />
             </SectionCard>
           </div>
 
-          <div id="assets">
-            <SectionCard title="资产" eyebrow="ASSETS">
-              <AssetList
-                categories={view.assets.categories}
-                items={view.assets.items}
-                drawPower={view.assets.draw_power}
-                specialSkinCards={view.skins.special_skin_cards}
+          <div id="highlights">
+            <SectionCard title="账号亮点看板" eyebrow="ACCOUNT HIGHLIGHTS">
+              <RenderedOfficialSummary
+                data={renderedSummary}
+                error={renderedError}
+                landmarks={view.yuhun.landmark_counts}
+                loading={renderedLoading}
               />
             </SectionCard>
           </div>
 
-          <div id="heroes">
-            <SectionCard title="式神与图鉴" eyebrow="SHIKIGAMI">
-              <HeroGallerySummary heroes={view.heroes} />
-            </SectionCard>
-          </div>
-
-          <div id="skins">
-            <SectionCard title="皮肤总结" eyebrow="SKINS">
-              <SkinGapSummary frames={view.frames} skins={view.skins} />
-            </SectionCard>
-          </div>
-
-          <div id="yuhun">
-            <SectionCard title="满速御魂看板" eyebrow="FULL SPEED">
-              <SummaryCardGrid
-                className="summary-grid-fill-3"
-                items={[
-                  { label: "满速御魂", value: view.yuhun.full_speed_count },
-                  {
-                    label: "头 / 尾 / 脚",
-                    value: `${view.yuhun.landmark_counts?.head ?? 0} / ${
-                      view.yuhun.landmark_counts?.tail ?? 0
-                    } / ${view.yuhun.landmark_counts?.foot ?? 0}`,
-                  },
-                  { label: "+15 御魂", value: view.yuhun.summary.level_15_count },
-                ]}
-              />
-              <FullSpeedByPosition groups={view.yuhun.full_speed_summary} />
-            </SectionCard>
-
-            <SectionCard title="速度梯队" eyebrow="SPEED TIERS">
-              <p className="quiet">
-                默认展示散件前三梯队。你可以切换到效果命中、效果抵抗或指定套装，重新查看速度梯队。
-              </p>
-              <SpeedTierPanel initial={view.yuhun.default_speed_tiers} model={view.speed_model} url={url} />
-            </SectionCard>
-
-            <div id="pve">
-              <SectionCard title="PVE 数据" eyebrow="PVE DATA">
-                <PveDataPanel data={view.pve} />
-              </SectionCard>
+          {detailLoading && (
+            <div className="data-note">
+              <strong>基础信息已加载</strong>
+              <span>账号概览和账号亮点已可看；资产、式神、皮肤、御魂和 PVE 详情正在后台继续读取。</span>
             </div>
-          </div>
+          )}
 
-          <div id="other">
-            <SectionCard title="契灵与阴阳术养成" eyebrow="GROWTH">
-              <OtherCollection view={view} />
-            </SectionCard>
-          </div>
+          {detailReady && (
+            <>
+              <nav className="report-nav">
+                {navItems.map(([id, label, Icon]) => (
+                  <a href={`#${id}`} key={id}>
+                    <Icon className="mr-1.5 inline h-4 w-4" />
+                    {label}
+                  </a>
+                ))}
+              </nav>
+
+              <div id="assets">
+                <SectionCard title="资产" eyebrow="ASSETS">
+                  <AssetList
+                    categories={view.assets.categories}
+                    items={view.assets.items}
+                    drawPower={view.assets.draw_power}
+                    specialSkinCards={view.skins.special_skin_cards}
+                  />
+                </SectionCard>
+              </div>
+
+              <div id="heroes">
+                <SectionCard title="式神与图鉴" eyebrow="SHIKIGAMI">
+                  <HeroGallerySummary heroes={view.heroes} />
+                </SectionCard>
+              </div>
+
+              <div id="skins">
+                <SectionCard title="皮肤总结" eyebrow="SKINS">
+                  <SkinGapSummary frames={view.frames} skins={view.skins} />
+                </SectionCard>
+              </div>
+
+              <div id="yuhun">
+                <SectionCard title="满速御魂看板" eyebrow="FULL SPEED">
+                  <SummaryCardGrid
+                    className="summary-grid-fill-3"
+                    items={[
+                      { label: "满速御魂", value: view.yuhun.full_speed_count },
+                      {
+                        label: "头 / 尾 / 脚",
+                        value: `${view.yuhun.landmark_counts?.head ?? 0} / ${
+                          view.yuhun.landmark_counts?.tail ?? 0
+                        } / ${view.yuhun.landmark_counts?.foot ?? 0}`,
+                      },
+                      { label: "+15 御魂", value: view.yuhun.summary.level_15_count },
+                    ]}
+                  />
+                  <FullSpeedByPosition groups={view.yuhun.full_speed_summary} />
+                </SectionCard>
+
+                <SectionCard title="速度梯队" eyebrow="SPEED TIERS">
+                  <p className="quiet">
+                    默认展示散件前三梯队。你可以切换到效果命中、效果抵抗或指定套装，重新查看速度梯队。
+                  </p>
+                  <SpeedTierPanel initial={view.yuhun.default_speed_tiers} model={view.speed_model} url={url} />
+                </SectionCard>
+
+                <div id="pve">
+                  <SectionCard title="PVE 数据" eyebrow="PVE DATA">
+                    <PveDataPanel data={view.pve} />
+                  </SectionCard>
+                </div>
+              </div>
+
+              <div id="other">
+                <SectionCard title="契灵与阴阳术养成" eyebrow="GROWTH">
+                  <OtherCollection view={view} />
+                </SectionCard>
+              </div>
+            </>
+          )}
         </>
       )}
     </main>

@@ -1,4 +1,4 @@
-import type { PveData, ReportResponse, SpeedModel } from "../types/report";
+import type { PveData, RenderedSummary, ReportResponse, SpeedModel } from "../types/report";
 
 async function post<T>(path: string, payload: Record<string, unknown>): Promise<T> {
   const response = await fetch(path, {
@@ -14,5 +14,6 @@ async function post<T>(path: string, payload: Record<string, unknown>): Promise<
 export const fetchReport = (url: string) => post<ReportResponse>("/api/report", { url });
 export const fetchQuickReport = (url: string) => post<ReportResponse>("/api/report/quick", { url });
 export const fetchAiContext = (url: string) => post<unknown>("/api/report/ai-context", { url });
+export const fetchRenderedSummary = (url: string) => post<RenderedSummary>("/api/rendered-summary", { url });
 export const fetchPveData = (url: string) => post<PveData>("/api/report/pve-data", { url });
 export const fetchSpeedModel = (url: string) => post<SpeedModel>("/api/report/speed-model", { url });
