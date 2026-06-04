@@ -9,12 +9,16 @@ import { Tooltip } from "../ui/Tooltip";
 
 type PveSortMode = "suit" | "panel";
 
-export function PveDataPanel({ data }: { data?: PveData }) {
+export function PveDataPanel({ data, loading = false }: { data?: PveData; loading?: boolean }) {
   const [availableOnly, setAvailableOnly] = useState(false);
   const [sortMode, setSortMode] = useState<PveSortMode>("suit");
   const [selectedSuit, setSelectedSuit] = useState("all");
   const [selectedBossSuit, setSelectedBossSuit] = useState("all");
   const [keyword, setKeyword] = useState("");
+
+  if (loading && !data) {
+    return <PveLoadingState />;
+  }
 
   if (!data) {
     return <EmptyState title="暂无 PVE 数据" description="当前报告没有可计算的六星 +15 御魂数据。" />;
@@ -86,6 +90,20 @@ export function PveDataPanel({ data }: { data?: PveData }) {
         />
       ))}
     </>
+  );
+}
+
+function PveLoadingState() {
+  return (
+    <div className="pve-loading-card" role="status" aria-live="polite">
+      <div>
+        <strong>正在计算 PVE 数据</strong>
+        <span>御魂有点多，正在努力计算中。</span>
+      </div>
+      <i>
+        <b />
+      </i>
+    </div>
   );
 }
 

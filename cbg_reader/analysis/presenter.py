@@ -70,7 +70,6 @@ def present_report(
             "owned_count": yinyangshu.get("owned_count", 0),
             "onmyoji_count": yinyangshu.get("onmyoji_count", 0),
             "max_level_count": yinyangshu.get("max_level_count", 0),
-            "average_skill_level": yinyangshu.get("average_skill_level"),
             "complete": yinyangshu.get("complete", False),
             "catalog_available": yinyangshu.get("catalog_available", False),
             "detailed_progression_available": yinyangshu.get("detailed_progression_available", False),

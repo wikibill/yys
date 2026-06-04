@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Boxes, ChartNoAxesCombined, Coins, Globe, Images, ScrollText, Sparkles, UserRound } from "lucide-react";
+import { Boxes, ChartNoAxesCombined, Coins, ExternalLink, Globe, Images, ScrollText, Sparkles, UserRound } from "lucide-react";
 import { fetchPveData, fetchQuickReport, fetchRenderedSummary, fetchReport } from "../api/client";
 import { AssetList } from "../components/assets/AssetList";
 import { SectionCard } from "../components/common/SectionCard";
@@ -19,6 +19,7 @@ const navItems = [
   ["overview", "总览", UserRound],
   ["highlights", "亮点", Globe],
   ["assets", "资产", Coins],
+  ["speed", "速度梯队", ChartNoAxesCombined],
   ["heroes", "式神", Sparkles],
   ["skins", "皮肤", Images],
   ["yuhun", "御魂", Boxes],
@@ -41,6 +42,7 @@ export function ReportPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [pveLoading, setPveLoading] = useState(false);
   const [renderedLoading, setRenderedLoading] = useState(false);
   const [renderedError, setRenderedError] = useState("");
   const [renderedSummary, setRenderedSummary] = useState<RenderedSummary>();
@@ -53,12 +55,13 @@ export function ReportPage() {
     requestId.current = currentRequestId;
     setLoading(true);
     setDetailLoading(false);
+    setPveLoading(false);
     setError("");
     setUrl(nextUrl);
     setReport(undefined);
     setRenderedSummary(undefined);
     setRenderedError("");
-    setRenderedLoading(false);
+    setRenderedLoading(true);
     setLoadStage("quick");
     try {
       const quickReport = await fetchQuickReport(nextUrl);
@@ -74,6 +77,7 @@ export function ReportPage() {
         if (requestId.current !== currentRequestId) return;
         setReport(fullReport);
         setLoadStage("pve");
+        setPveLoading(true);
         try {
           const pve = await fetchPveData(nextUrl);
           if (requestId.current !== currentRequestId) return;
@@ -89,6 +93,8 @@ export function ReportPage() {
           });
         } catch {
           // PVE 是补充指标，失败时保留已经可用的主报告。
+        } finally {
+          if (requestId.current === currentRequestId) setPveLoading(false);
         }
         if (requestId.current === currentRequestId) setLoadStage("done");
       } catch (reason) {
@@ -123,35 +129,58 @@ export function ReportPage() {
   }
 
   const view = report?.report_view;
-  const detailReady = Boolean(view && !report?.partial);
+  const hasReport = Boolean(view);
+  const detailsReady = Boolean(view && !report?.partial);
+  const highlightsReady = Boolean(renderedSummary || renderedError);
+  const canShowReport = hasReport && highlightsReady;
 
   return (
-    <main className="page-shell">
-      <header className="site-header">
-        <p className="eyebrow">YYS CBG REPORT</p>
-        <h1>藏宝阁账号数据看板</h1>
-        <p>
-          先看这个号有什么、缺什么、值不值得继续看；再进入御魂、式神、皮肤、资产、PVE 和养成卡片核对细节。
-        </p>
-      </header>
+    <>
+      <main className="page-shell">
+        <header className="site-header">
+          <p className="eyebrow">YYS CBG REPORT</p>
+          <h1>藏宝阁账号数据看板</h1>
+          <p>
+            先看这个号有什么、缺什么、值不值得继续看；再进入御魂、式神、皮肤、资产、PVE 和养成卡片核对细节。
+          </p>
+        </header>
 
-      <ParseForm loading={loading} onSubmit={parse} />
-      <LoadProgress active={loading || detailLoading} stage={loadStage} />
-      {error && <p className="error-box">{error}</p>}
+        <ParseForm loading={loading} onSubmit={parse} />
+        <LoadProgress active={loading || detailLoading} stage={loadStage} />
+        {error && <p className="error-box">{error}</p>}
 
-      {view && (
-        <>
-          <div id="overview">
-            <SectionCard title={`${view.overview.name ?? "角色"} · 账号概览`} eyebrow="OVERVIEW">
-              <ListingOverview overview={view.overview} listingUrl={url} />
-            </SectionCard>
+        {view && !canShowReport && (
+          <div className="data-note">
+            <strong>正在准备报告</strong>
+            <span>账号基础信息已读取，正在抓取账号亮点；完成后再展示页面内容。</span>
           </div>
+        )}
+
+        {view && canShowReport && (
+          <>
+            <div id="overview">
+              <SectionCard title={`${view.overview.name ?? "角色"} · 账号概览`} eyebrow="OVERVIEW">
+                <ListingOverview overview={view.overview} />
+              </SectionCard>
+            </div>
+
+          <nav className="report-nav">
+            {navItems
+              .filter(([id]) => detailsReady || id === "overview" || id === "highlights")
+              .map(([id, label, Icon]) => (
+                <a href={`#${id}`} key={id}>
+                  <Icon className="mr-1.5 inline h-4 w-4" />
+                  {label}
+                </a>
+              ))}
+          </nav>
 
           <div id="highlights">
             <SectionCard title="账号亮点看板" eyebrow="ACCOUNT HIGHLIGHTS">
               <RenderedOfficialSummary
                 data={renderedSummary}
                 error={renderedError}
+                fullSpeedGroups={view.yuhun.full_speed_summary}
                 landmarks={view.yuhun.landmark_counts}
                 loading={renderedLoading}
               />
@@ -165,17 +194,8 @@ export function ReportPage() {
             </div>
           )}
 
-          {detailReady && (
+          {detailsReady && (
             <>
-              <nav className="report-nav">
-                {navItems.map(([id, label, Icon]) => (
-                  <a href={`#${id}`} key={id}>
-                    <Icon className="mr-1.5 inline h-4 w-4" />
-                    {label}
-                  </a>
-                ))}
-              </nav>
-
               <div id="assets">
                 <SectionCard title="资产" eyebrow="ASSETS">
                   <AssetList
@@ -184,6 +204,15 @@ export function ReportPage() {
                     drawPower={view.assets.draw_power}
                     specialSkinCards={view.skins.special_skin_cards}
                   />
+                </SectionCard>
+              </div>
+
+              <div id="speed">
+                <SectionCard title="速度梯队" eyebrow="SPEED TIERS">
+                  <p className="quiet">
+                    默认展示散件前三梯队。你可以切换到效果命中、效果抵抗或指定套装，重新查看速度梯队。
+                  </p>
+                  <SpeedTierPanel initial={view.yuhun.default_speed_tiers} model={view.speed_model} url={url} />
                 </SectionCard>
               </div>
 
@@ -217,16 +246,9 @@ export function ReportPage() {
                   <FullSpeedByPosition groups={view.yuhun.full_speed_summary} />
                 </SectionCard>
 
-                <SectionCard title="速度梯队" eyebrow="SPEED TIERS">
-                  <p className="quiet">
-                    默认展示散件前三梯队。你可以切换到效果命中、效果抵抗或指定套装，重新查看速度梯队。
-                  </p>
-                  <SpeedTierPanel initial={view.yuhun.default_speed_tiers} model={view.speed_model} url={url} />
-                </SectionCard>
-
                 <div id="pve">
                   <SectionCard title="PVE 数据" eyebrow="PVE DATA">
-                    <PveDataPanel data={view.pve} />
+                    <PveDataPanel data={view.pve} loading={pveLoading} />
                   </SectionCard>
                 </div>
               </div>
@@ -238,10 +260,22 @@ export function ReportPage() {
               </div>
             </>
           )}
-        </>
-      )}
-    </main>
+          </>
+        )}
+      </main>
+      {view && canShowReport && url ? (
+        <button className="official-floating-button" onClick={() => openOfficialListing(url)} type="button">
+          <ExternalLink className="h-4 w-4" />
+          打开官方页面
+        </button>
+      ) : null}
+    </>
   );
+}
+
+function openOfficialListing(url: string | undefined) {
+  if (!url) return;
+  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 function LoadProgress({ active, stage }: { active: boolean; stage: LoadStage }) {

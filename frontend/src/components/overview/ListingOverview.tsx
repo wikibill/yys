@@ -1,15 +1,14 @@
 import { type ReactNode } from "react";
-import { Clock3, ExternalLink, HandCoins, TrendingDown } from "lucide-react";
+import { Clock3, HandCoins, TrendingDown } from "lucide-react";
 import { SummaryCardGrid } from "../common/SummaryCardGrid";
 import { Badge } from "../ui/Badge";
-import { Button } from "../ui/Button";
 import { Panel, PanelHeader } from "../ui/Panel";
 import { formatBool } from "../../lib/format";
 import type { ReportView } from "../../types/report";
 
 type Overview = ReportView["overview"];
 
-export function ListingOverview({ overview, listingUrl }: { overview: Overview; listingUrl?: string }) {
+export function ListingOverview({ overview }: { overview: Overview }) {
   const listing = overview.listing;
   const priceValue = listing?.current_price_text ?? listing?.current_price ?? listing?.price;
   const hasBargain = Boolean(listing?.has_bargain);
@@ -70,17 +69,11 @@ export function ListingOverview({ overview, listingUrl }: { overview: Overview; 
             tone="muted"
           />
         </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button onClick={() => openOfficialListing(listingUrl)} tone="secondary">
-            <ExternalLink className="h-4 w-4" />
-            打开官方页面
-          </Button>
-        </div>
       </Panel>
 
       <Panel>
         <PanelHeader title="账号资料" subtitle="用于快速确认角色基础信息。" />
-        <SummaryCardGrid items={summaryItems} />
+        <SummaryCardGrid className="overview-summary-grid" items={summaryItems} />
       </Panel>
     </div>
   );
@@ -110,9 +103,4 @@ function formatListValue(value: unknown) {
   if (value === undefined || value === null || value === "") return "-";
   if (Array.isArray(value)) return value.length ? value.join(" - ") : "-";
   return value as string | number;
-}
-
-function openOfficialListing(url: string | undefined) {
-  if (!url) return;
-  window.open(url, "_blank", "noopener,noreferrer");
 }

@@ -15,7 +15,6 @@ export function HeroGallerySummary({ heroes }: { heroes: ReportView["heroes"] })
     { label: "满技能", value: heroes.full_skill_unit_count, accent: "success" },
     { label: "六星式神", value: heroes.six_star_unit_count, accent: "pve" },
     { label: "御行达摩", value: heroes.yuxing_damo_count, accent: "price" },
-    { label: "未收录券数量", value: heroes.uncollected_ticket_count ?? 0, accent: "speed" },
   ];
   if (heroes.missing_count) {
     summaryItems.push({ label: "图鉴缺失", value: heroes.missing_count, accent: "risk" });
@@ -23,7 +22,7 @@ export function HeroGallerySummary({ heroes }: { heroes: ReportView["heroes"] })
 
   return (
     <div className="hero-dashboard">
-      <SummaryCardGrid items={summaryItems} />
+      <SummaryCardGrid className="hero-summary-compact" items={summaryItems} />
 
       <Panel className="hero-gallery-panel">
         <PanelHeader

@@ -140,7 +140,6 @@ class PresentReportTests(unittest.TestCase):
             "owned_count": 1,
             "onmyoji_count": 1,
             "max_level_count": 1,
-            "average_skill_level": 4,
             "complete": False,
             "catalog_available": True,
             "detailed_progression_available": True,
@@ -155,6 +154,7 @@ class PresentReportTests(unittest.TestCase):
 
         self.assertNotIn("not_full_items", report["yinyangshu"])
         self.assertNotIn("full_skill_count", report["yinyangshu"])
+        self.assertNotIn("average_skill_level", report["yinyangshu"])
         self.assertEqual(report["yinyangshu"]["display_items"], yinyangshu["display_items"])
 
     def test_presents_pve_and_speed_model_in_report_view(self):

@@ -3,6 +3,9 @@ import type { AssetCategory, CountItem, DrawPower, SpecialSkinCard } from "../..
 import { Badge } from "../ui/Badge";
 import { Panel, PanelHeader } from "../ui/Panel";
 
+const FEATURED_ASSET_LIMIT = 8;
+const HIDDEN_CATEGORY_KEYS = new Set(["skin_tools", "yaozhige"]);
+
 export function AssetList({
   categories = [],
   drawPower,
@@ -14,39 +17,15 @@ export function AssetList({
   drawPower?: DrawPower;
   specialSkinCards?: SpecialSkinCard[];
 }) {
-  const featuredItems = items.filter(isDisplayableAssetItem).slice(0, 8);
+  const featuredItems = items.filter(isDisplayableAssetItem).slice(0, FEATURED_ASSET_LIMIT);
   const displayCategories = normalizeCategories(categories);
 
   return (
     <div className="asset-dashboard">
-      {drawPower && (
-        <Panel className="asset-draw-panel">
-          <PanelHeader
-            title="抽卡能力指标"
-            subtitle="勾玉按 100 勾玉 = 1 抽向下取整，再加神秘符咒和现世符咒。"
-            action={<Badge tone="success">核心资源</Badge>}
-          />
-          <div className="asset-draw-score">
-            <Sparkles className="h-7 w-7 text-cinnabar" />
-            <strong>{drawPower.total ?? 0}</strong>
-            <span>可抽次数</span>
-          </div>
-          <div className="asset-draw-formula">
-            <span>勾玉折算 <b>{drawPower.goyu_draws ?? 0}</b></span>
-            <span>神秘符咒 <b>{drawPower.mystery_amulet ?? 0}</b></span>
-            <span>现世符咒 <b>{drawPower.ar_amulet ?? 0}</b></span>
-          </div>
-        </Panel>
-      )}
-
-      <Panel className="asset-featured-panel">
-        <PanelHeader title="核心资产" subtitle="优先展示勾玉、魂玉、符咒、金币、体力等常用资源。" />
-        <div className="asset-featured-grid">
-          {featuredItems.map((item, index) => (
-            <AssetCard item={item} index={index} key={item.key ?? item.label} />
-          ))}
-        </div>
-      </Panel>
+      <div className="asset-compact-row">
+        {drawPower && <DrawPowerPanel drawPower={drawPower} />}
+        <FeaturedAssetsPanel items={featuredItems} />
+      </div>
 
       {(displayCategories.length > 0 || specialSkinCards.length > 0) && (
         <Panel className="asset-other-panel">
@@ -78,6 +57,41 @@ export function AssetList({
         </Panel>
       )}
     </div>
+  );
+}
+
+function DrawPowerPanel({ drawPower }: { drawPower: DrawPower }) {
+  return (
+    <Panel className="asset-draw-panel">
+      <PanelHeader
+        title="抽卡能力指标"
+        subtitle="勾玉折算后叠加神秘符咒和现世符咒。"
+        action={<Badge tone="success">核心资源</Badge>}
+      />
+      <div className="asset-draw-score">
+        <Sparkles className="h-7 w-7 text-cinnabar" />
+        <strong>{drawPower.total ?? 0}</strong>
+        <span>可抽次数</span>
+      </div>
+      <div className="asset-draw-formula">
+        <span>勾玉 <b>{drawPower.goyu_draws ?? 0}</b></span>
+        <span>神秘 <b>{drawPower.mystery_amulet ?? 0}</b></span>
+        <span>现世 <b>{drawPower.ar_amulet ?? 0}</b></span>
+      </div>
+    </Panel>
+  );
+}
+
+function FeaturedAssetsPanel({ items }: { items: CountItem[] }) {
+  return (
+    <Panel className="asset-featured-panel">
+      <PanelHeader title="核心资产" subtitle="优先展示勾玉、魂玉、符咒、金币、体力等常用资源。" />
+      <div className="asset-featured-grid">
+        {items.map((item, index) => (
+          <AssetCard item={item} index={index} key={item.key ?? item.label} />
+        ))}
+      </div>
+    </Panel>
   );
 }
 
@@ -128,7 +142,6 @@ function AssetChip({ item, labelOnly = false }: { item: CountItem; labelOnly?: b
 }
 
 function normalizeCategories(categories: AssetCategory[]) {
-  const hiddenKeys = new Set(["skin_tools", "yaozhige"]);
   const currency = categories.find((category) => category.key === "currency");
   const misc = categories.find((category) => category.key === "misc_assets");
   const mergedCurrencyItems = dedupeItems([
@@ -137,7 +150,7 @@ function normalizeCategories(categories: AssetCategory[]) {
   ].filter(isDisplayableAssetItem));
 
   return categories
-    .filter((category) => !hiddenKeys.has(category.key) && category.key !== "misc_assets")
+    .filter((category) => !HIDDEN_CATEGORY_KEYS.has(category.key) && category.key !== "misc_assets")
     .map((category) => {
       const items = category.key === "currency"
         ? mergedCurrencyItems

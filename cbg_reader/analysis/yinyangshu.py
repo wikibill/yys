@@ -22,7 +22,6 @@ def analyze_yinyangshu(data: dict[str, Any], config: dict[str, Any]) -> dict[str
         "owned_count": len(items),
         "onmyoji_count": len(items),
         "max_level_count": max_level_count,
-        "average_skill_level": _average_skill_level(items),
         "catalog_available": bool(ONMYOJI_HERO_IDS),
         "detailed_progression_available": bool(items),
         "complete": bool(items) and max_level_count == len(items),
@@ -121,13 +120,6 @@ def _skill_summary(item: dict[str, Any]) -> str:
         return "暂无技能等级"
     levels = " / ".join(str(skill.get("level", 0)) for skill in skills)
     return f"{len(skills)} 个技能，等级 {levels}"
-
-
-def _average_skill_level(items: list[dict[str, Any]]) -> float | None:
-    levels = [skill["level"] for item in items for skill in item.get("skills") or []]
-    if not levels:
-        return None
-    return round(sum(levels) / len(levels), 2)
 
 
 def _theme_catalog(config: dict[str, Any]) -> dict[str, str]:

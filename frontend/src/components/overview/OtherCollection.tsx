@@ -22,7 +22,6 @@ export function OtherCollection({ view }: { view: ReportView }) {
               : "未公开",
             accent: "price",
           },
-          { label: "平均技能等级", value: view.yinyangshu.average_skill_level ?? "-", accent: "success" },
         ]}
       />
 

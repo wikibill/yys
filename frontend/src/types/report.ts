@@ -219,7 +219,6 @@ export type ReportView = {
     owned_count: number;
     onmyoji_count?: number;
     max_level_count?: number;
-    average_skill_level?: number | null;
     complete: boolean;
     catalog_available: boolean;
     detailed_progression_available: boolean;

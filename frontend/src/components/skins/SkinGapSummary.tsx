@@ -50,13 +50,13 @@ export function SkinGapSummary({
 
       <div className="skin-category-grid">
         {skins.categories.map((category) => (
-          <SkinCategoryCard
-            category={category}
-            expanded={expandedKey === category.key}
-            key={category.key}
-            onExpand={() => setExpandedKey(category.key)}
-            onLeave={() => setExpandedKey(null)}
-          />
+          <div className="skin-category-slot" key={category.key}>
+            <SkinCategoryCard
+              category={category}
+              expanded={expandedKey === category.key}
+              onToggle={() => setExpandedKey((current) => (current === category.key ? null : category.key))}
+            />
+          </div>
         ))}
       </div>
 
@@ -87,17 +87,15 @@ export function SkinGapSummary({
 function SkinCategoryCard({
   category,
   expanded,
-  onExpand,
-  onLeave,
+  onToggle,
 }: {
   category: SkinCategory;
   expanded: boolean;
-  onExpand: () => void;
-  onLeave: () => void;
+  onToggle: () => void;
 }) {
   const items = expanded ? fullSkinItems(category) : category.display_items;
   return (
-    <article className={`skin-category-card ${expanded ? "skin-category-card-expanded" : ""}`} onMouseLeave={onLeave}>
+    <article className={`skin-category-card ${expanded ? "skin-category-card-expanded" : ""}`}>
       <header>
         <div>
           <span className="skin-category-icon"><WandSparkles className="h-4 w-4" />{category.display_mode === "missing" ? "缺口摘要" : "拥有摘要"}</span>
@@ -112,9 +110,9 @@ function SkinCategoryCard({
           <div className="skin-chip-grid">
             {items.map((skin) => <span key={skin.id}>{skin.name ?? skin.id}</span>)}
           </div>
-          {category.remaining_count > 0 && !expanded && (
-            <button className="skin-expand-button" onClick={onExpand} type="button">
-              另有 {category.remaining_count} 项未展示，当前保留摘要视图。
+          {category.remaining_count > 0 && (
+            <button className="skin-expand-button" onClick={onToggle} type="button">
+              {expanded ? "收起完整列表" : `另有 ${category.remaining_count} 项未展示，点击展开。`}
             </button>
           )}
         </>
