@@ -1,8 +1,10 @@
 import unittest
+import re
 from unittest.mock import patch
 
 from cbg_reader.reader import ListingData
 from cbg_reader.server import (
+    APP_DIR,
     MAX_PAGE_SIZE,
     _ai_context_payload,
     _bind_error_message,
@@ -24,6 +26,14 @@ class IndexHtmlTests(unittest.TestCase):
         self.assertIn('<div id="root"></div>', html)
         self.assertIn('type="module"', html)
         self.assertIn("/assets/", html)
+
+    def test_built_entrypoint_references_existing_assets(self):
+        html = load_index_html()
+        asset_paths = re.findall(r'["\'](/assets/[^"\']+)["\']', html)
+
+        self.assertGreaterEqual(len(asset_paths), 2)
+        for asset_path in asset_paths:
+            self.assertTrue((APP_DIR / asset_path.removeprefix("/")).is_file(), asset_path)
 
 
 class ServerCliTests(unittest.TestCase):

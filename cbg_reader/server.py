@@ -4,7 +4,6 @@ import argparse
 import json
 import mimetypes
 import webbrowser
-from functools import lru_cache
 from gzip import compress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -28,7 +27,6 @@ def _elapsed_ms(start: float) -> float:
     return round((perf_counter() - start) * 1000, 3)
 
 
-@lru_cache(maxsize=1)
 def load_index_html() -> str:
     app_index = APP_DIR / "index.html"
     path = app_index if app_index.exists() else STATIC_DIR / "index.html"
@@ -49,7 +47,10 @@ class RequestHandler(BaseHTTPRequestHandler):
         if path == "/favicon.ico":
             self._send_body(204, "image/x-icon", b"")
             return
-        if path.startswith("/assets/") and self._send_static_asset(path):
+        if path.startswith("/assets/"):
+            if self._send_static_asset(path):
+                return
+            self._send_json(404, {"error": "asset not found"})
             return
         if path.startswith("/api/"):
             self._send_json(405, {"error": "请使用 POST 提交 JSON"})
