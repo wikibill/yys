@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.local/
+.claude/
+speed-tiers-report.json
+rendered_dom.json
+currency_name_result.json
+cbg_cookies.txt
+tmp_*
+frontend/node_modules/
+frontend/*.tsbuildinfo

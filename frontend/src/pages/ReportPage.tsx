@@ -1,0 +1,223 @@
+import { useRef, useState } from "react";
+import { Boxes, ChartNoAxesCombined, Coins, Images, ScrollText, Sparkles, UserRound } from "lucide-react";
+import { fetchPveData, fetchQuickReport, fetchReport } from "../api/client";
+import { AssetList } from "../components/assets/AssetList";
+import { SectionCard } from "../components/common/SectionCard";
+import { SummaryCardGrid } from "../components/common/SummaryCardGrid";
+import { HeroGallerySummary } from "../components/heroes/HeroGallerySummary";
+import { ParseForm } from "../components/layout/ParseForm";
+import { KeyMetricsStrip } from "../components/overview/KeyMetricsStrip";
+import { ListingOverview } from "../components/overview/ListingOverview";
+import { OtherCollection } from "../components/overview/OtherCollection";
+import { SkinGapSummary } from "../components/skins/SkinGapSummary";
+import { FullSpeedByPosition } from "../components/yuhun/FullSpeedByPosition";
+import { PveDataPanel } from "../components/yuhun/PveDataPanel";
+import { SpeedTierPanel } from "../components/yuhun/SpeedTierPanel";
+import { YuhunScorePanel } from "../components/yuhun/YuhunScorePanel";
+import type { ReportResponse } from "../types/report";
+
+const navItems = [
+  ["overview", "总览", UserRound],
+  ["assets", "资产", Coins],
+  ["heroes", "式神", Sparkles],
+  ["skins", "皮肤", Images],
+  ["yuhun", "御魂", Boxes],
+  ["pve", "PVE", ChartNoAxesCombined],
+  ["other", "养成", ScrollText],
+] as const;
+
+type LoadStage = "idle" | "quick" | "detail" | "pve" | "done";
+
+const loadStageMeta: Record<Exclude<LoadStage, "idle">, { label: string; detail: string; percent: number }> = {
+  quick: { label: "正在读取商品基础信息", detail: "先拿价格、角色概览和公开摘要，让页面尽快出现。", percent: 28 },
+  detail: { label: "正在分析账号详情", detail: "继续解析资产、式神、皮肤、御魂和养成数据。", percent: 68 },
+  pve: { label: "正在计算 PVE 与御魂模型", detail: "详情已展示，输出面板和速度模型在后台补齐。", percent: 88 },
+  done: { label: "分析完成", detail: "所有可公开读取的数据已更新到页面。", percent: 100 },
+};
+
+export function ReportPage() {
+  const [url, setUrl] = useState("");
+  const [report, setReport] = useState<ReportResponse>();
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [loadStage, setLoadStage] = useState<LoadStage>("idle");
+  const requestId = useRef(0);
+
+  async function parse(nextUrl: string) {
+    if (!nextUrl) return;
+    const currentRequestId = requestId.current + 1;
+    requestId.current = currentRequestId;
+    setLoading(true);
+    setDetailLoading(false);
+    setError("");
+    setUrl(nextUrl);
+    setReport(undefined);
+    setLoadStage("quick");
+    try {
+      const quickReport = await fetchQuickReport(nextUrl);
+      if (requestId.current !== currentRequestId) return;
+      setReport(quickReport);
+      setLoading(false);
+      setDetailLoading(true);
+      setLoadStage("detail");
+
+      try {
+        const fullReport = await fetchReport(nextUrl);
+        if (requestId.current !== currentRequestId) return;
+        setReport(fullReport);
+        setLoadStage("pve");
+        try {
+          const pve = await fetchPveData(nextUrl);
+          if (requestId.current !== currentRequestId) return;
+          setReport((current) => {
+            if (!current) return current;
+            return {
+              ...current,
+              report_view: {
+                ...current.report_view,
+                pve,
+              },
+            };
+          });
+        } catch {
+          // PVE 是补充指标，失败时保留已经可用的主报告。
+        }
+        if (requestId.current === currentRequestId) setLoadStage("done");
+      } catch (reason) {
+        if (requestId.current !== currentRequestId) return;
+        setError(`基础信息已显示，详细数据读取失败：${reason instanceof Error ? reason.message : "读取失败"}`);
+        setLoadStage("done");
+      } finally {
+        if (requestId.current === currentRequestId) setDetailLoading(false);
+      }
+    } catch (reason) {
+      if (requestId.current !== currentRequestId) return;
+      setError(reason instanceof Error ? reason.message : "读取失败");
+      setLoadStage("idle");
+    } finally {
+      if (requestId.current === currentRequestId) setLoading(false);
+    }
+  }
+
+  const view = report?.report_view;
+
+  return (
+    <main className="page-shell">
+      <header className="site-header">
+        <p className="eyebrow">YYS CBG REPORT</p>
+        <h1>藏宝阁账号数据看板</h1>
+        <p>
+          先看这个号有什么、缺什么、值不值得继续看；再进入御魂、式神、皮肤、资产、PVE 和养成卡片核对细节。
+        </p>
+      </header>
+
+      <ParseForm loading={loading} onSubmit={parse} />
+      <LoadProgress active={loading || detailLoading} stage={loadStage} />
+      {error && <p className="error-box">{error}</p>}
+
+      {view && (
+        <>
+          <nav className="report-nav">
+            {navItems.map(([id, label, Icon]) => (
+              <a href={`#${id}`} key={id}>
+                <Icon className="mr-1.5 inline h-4 w-4" />
+                {label}
+              </a>
+            ))}
+          </nav>
+
+          <KeyMetricsStrip view={view} />
+          {detailLoading && (
+            <div className="data-note">
+              <strong>基础信息已加载</strong>
+              <span>御魂、式神、资产、皮肤和 PVE 详情正在后台继续读取，完成后会自动刷新。</span>
+            </div>
+          )}
+
+          <div id="overview">
+            <SectionCard title={`${view.overview.name ?? "角色"} · 账号概览`} eyebrow="OVERVIEW">
+              <ListingOverview overview={view.overview} listingUrl={url} />
+            </SectionCard>
+          </div>
+
+          <div id="assets">
+            <SectionCard title="资产" eyebrow="ASSETS">
+              <AssetList categories={view.assets.categories} items={view.assets.items} drawPower={view.assets.draw_power} />
+            </SectionCard>
+          </div>
+
+          <div id="heroes">
+            <SectionCard title="式神与图鉴" eyebrow="SHIKIGAMI">
+              <HeroGallerySummary heroes={view.heroes} />
+            </SectionCard>
+          </div>
+
+          <div id="skins">
+            <SectionCard title="皮肤总结" eyebrow="SKINS">
+              <SkinGapSummary frames={view.frames} skins={view.skins} />
+            </SectionCard>
+          </div>
+
+          <div id="yuhun">
+            <SectionCard title="满速御魂看板" eyebrow="FULL SPEED">
+              <SummaryCardGrid
+                className="summary-grid-fill-3"
+                items={[
+                  { label: "满速御魂", value: view.yuhun.full_speed_count },
+                  {
+                    label: "头 / 尾 / 脚",
+                    value: `${view.yuhun.landmark_counts?.head ?? 0} / ${
+                      view.yuhun.landmark_counts?.tail ?? 0
+                    } / ${view.yuhun.landmark_counts?.foot ?? 0}`,
+                  },
+                  { label: "+15 御魂", value: view.yuhun.summary.level_15_count },
+                ]}
+              />
+              <FullSpeedByPosition groups={view.yuhun.full_speed_summary} />
+            </SectionCard>
+
+            <SectionCard title="御魂跑分" eyebrow="YUHUN SCORE">
+              <YuhunScorePanel score={view.yuhun.score_summary} />
+            </SectionCard>
+
+            <div id="pve">
+              <SectionCard title="PVE 数据" eyebrow="PVE DATA">
+                <PveDataPanel data={view.pve} />
+              </SectionCard>
+            </div>
+
+            <SectionCard title="速度梯队" eyebrow="SPEED TIERS">
+              <p className="quiet">
+                默认展示散件前三梯队。你可以切换到效果命中、效果抵抗或指定套装，重新查看速度梯队。
+              </p>
+              <SpeedTierPanel initial={view.yuhun.default_speed_tiers} model={view.speed_model} url={url} />
+            </SectionCard>
+          </div>
+
+          <div id="other">
+            <SectionCard title="契灵与阴阳术养成" eyebrow="GROWTH">
+              <OtherCollection view={view} />
+            </SectionCard>
+          </div>
+        </>
+      )}
+    </main>
+  );
+}
+
+function LoadProgress({ active, stage }: { active: boolean; stage: LoadStage }) {
+  if (!active || stage === "idle") return null;
+  const meta = loadStageMeta[stage];
+  return (
+    <div className="load-progress" role="status" aria-live="polite">
+      <div>
+        <strong>{meta.label}</strong>
+        <span>{meta.detail}</span>
+      </div>
+      <i>
+        <b style={{ width: `${meta.percent}%` }} />
+      </i>
+    </div>
+  );
+}
