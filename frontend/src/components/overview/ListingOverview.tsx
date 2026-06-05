@@ -21,10 +21,7 @@ export function ListingOverview({ overview }: { overview: Overview }) {
     { label: "服务器", value: overview.origin_server_name, accent: "muted" as const },
     { label: "签到天数", value: overview.sign_days, accent: "warm" as const },
     { label: "商品状态", value: listing?.status, accent: "muted" as const },
-    ...(hasBargain ? [
-      { label: "还价人数", value: listing?.bargain_count, accent: "success" as const },
-      { label: "还价范围", value: bargainRangeText, accent: "price" as const },
-    ] : []),
+    ...(hasBargain ? [{ label: "还价范围", value: bargainRangeText, accent: "price" as const }] : []),
     ...(hasPriceDrop ? [
       { label: "降价金额", value: listing?.price_drop_amount_text ?? listing?.price_drop_amount, accent: "risk" as const },
     ] : []),

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Boxes, ChartNoAxesCombined, Coins, ExternalLink, Globe, Images, ScrollText, Sparkles, UserRound } from "lucide-react";
 import { fetchPveData, fetchQuickReport, fetchRenderedSummary, fetchReport } from "../api/client";
 import { AssetList } from "../components/assets/AssetList";
@@ -47,7 +47,35 @@ export function ReportPage() {
   const [renderedError, setRenderedError] = useState("");
   const [renderedSummary, setRenderedSummary] = useState<RenderedSummary>();
   const [loadStage, setLoadStage] = useState<LoadStage>("idle");
+  const [pveNoticeVisible, setPveNoticeVisible] = useState(false);
+  const [pveNoticePinned, setPveNoticePinned] = useState(false);
   const requestId = useRef(0);
+
+  useEffect(() => {
+    if (!pveNoticeVisible) {
+      setPveNoticePinned(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setPveNoticePinned(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, [pveNoticeVisible]);
+
+  useEffect(() => {
+    if (!pveNoticeVisible) return;
+    const panel = document.getElementById("pve");
+    if (!panel) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setPveNoticeVisible(false);
+        }
+      },
+      { rootMargin: "0px 0px -30% 0px", threshold: 0.2 },
+    );
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [pveNoticeVisible]);
 
   async function parse(nextUrl: string) {
     if (!nextUrl) return;
@@ -62,6 +90,8 @@ export function ReportPage() {
     setRenderedSummary(undefined);
     setRenderedError("");
     setRenderedLoading(true);
+    setPveNoticeVisible(false);
+    setPveNoticePinned(false);
     setLoadStage("quick");
     try {
       const quickReport = await fetchQuickReport(nextUrl);
@@ -91,6 +121,7 @@ export function ReportPage() {
               },
             };
           });
+          setPveNoticeVisible(true);
         } catch {
           // PVE 是补充指标，失败时保留已经可用的主报告。
         } finally {
@@ -133,6 +164,7 @@ export function ReportPage() {
   const detailsReady = Boolean(view && !report?.partial);
   const highlightsReady = Boolean(renderedSummary || renderedError);
   const canShowReport = hasReport && highlightsReady;
+  const true17Landmarks = view ? countTrue17Landmarks(view.yuhun.full_speed_summary) : { head: 0, tail: 0, foot: 0 };
 
   return (
     <>
@@ -174,6 +206,16 @@ export function ReportPage() {
                 </a>
               ))}
           </nav>
+
+          {detailsReady && pveNoticeVisible && (
+            <PveReadyBanner
+              pinned={pveNoticePinned}
+              onJump={() => {
+                scrollToPvePanel();
+                setPveNoticeVisible(false);
+              }}
+            />
+          )}
 
           <div id="highlights">
             <SectionCard title="账号亮点看板" eyebrow="ACCOUNT HIGHLIGHTS">
@@ -235,10 +277,8 @@ export function ReportPage() {
                     items={[
                       { label: "满速御魂", value: view.yuhun.full_speed_count },
                       {
-                        label: "头 / 尾 / 脚",
-                        value: `${view.yuhun.landmark_counts?.head ?? 0} / ${
-                          view.yuhun.landmark_counts?.tail ?? 0
-                        } / ${view.yuhun.landmark_counts?.foot ?? 0}`,
+                        label: "真17头 / 尾 / 脚",
+                        value: `${true17Landmarks.head} / ${true17Landmarks.tail} / ${true17Landmarks.foot}`,
                       },
                       { label: "+15 御魂", value: view.yuhun.summary.level_15_count },
                     ]}
@@ -276,6 +316,31 @@ export function ReportPage() {
 function openOfficialListing(url: string | undefined) {
   if (!url) return;
   window.open(url, "_blank", "noopener,noreferrer");
+}
+
+function PveReadyBanner({ onJump, pinned }: { onJump: () => void; pinned: boolean }) {
+  return (
+    <div className={`pve-ready-banner ${pinned ? "pve-ready-banner-pinned" : ""}`} role="status" aria-live="polite">
+      <span>PVE 御魂数据已计算完毕</span>
+      <button onClick={onJump} type="button">立即跳转</button>
+    </div>
+  );
+}
+
+function scrollToPvePanel() {
+  document.getElementById("pve")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function countTrue17Landmarks(groups: ReportResponse["report_view"]["yuhun"]["full_speed_summary"]) {
+  const result = { head: 0, tail: 0, foot: 0 };
+  const keyByLabel: Record<string, keyof typeof result> = { 头: "head", 尾: "tail", 脚: "foot" };
+  for (const group of groups) {
+    for (const item of group.items) {
+      const key = item.landmark_label ? keyByLabel[item.landmark_label] : undefined;
+      if (key && item.speed > 17) result[key] += 1;
+    }
+  }
+  return result;
 }
 
 function LoadProgress({ active, stage }: { active: boolean; stage: LoadStage }) {

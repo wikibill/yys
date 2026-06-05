@@ -17,8 +17,9 @@ export function AssetList({
   drawPower?: DrawPower;
   specialSkinCards?: SpecialSkinCard[];
 }) {
-  const featuredItems = items.filter(isDisplayableAssetItem).slice(0, FEATURED_ASSET_LIMIT);
-  const displayCategories = normalizeCategories(categories);
+  const featuredItems = items.filter(isDisplayableAssetItem).slice(0, FEATURED_ASSET_LIMIT).map(normalizeAssetItem);
+  const featuredKeys = new Set(featuredItems.map(assetIdentity));
+  const displayCategories = normalizeCategories(categories, featuredKeys);
 
   return (
     <div className="asset-dashboard">
@@ -141,22 +142,23 @@ function AssetChip({ item, labelOnly = false }: { item: CountItem; labelOnly?: b
   );
 }
 
-function normalizeCategories(categories: AssetCategory[]) {
+function normalizeCategories(categories: AssetCategory[], featuredKeys: Set<string>) {
   const currency = categories.find((category) => category.key === "currency");
   const misc = categories.find((category) => category.key === "misc_assets");
   const mergedCurrencyItems = dedupeItems([
     ...(currency?.items ?? []),
     ...(misc?.items ?? []),
-  ].filter(isDisplayableAssetItem));
+  ].filter(isDisplayableAssetItem).map(normalizeAssetItem)).filter((item) => !featuredKeys.has(assetIdentity(item)));
 
   return categories
     .filter((category) => !HIDDEN_CATEGORY_KEYS.has(category.key) && category.key !== "misc_assets")
     .map((category) => {
       const items = category.key === "currency"
         ? mergedCurrencyItems
-        : category.items.filter(isDisplayableAssetItem);
+        : category.items.filter(isDisplayableAssetItem).map(normalizeAssetItem);
       return {
         ...category,
+        label: category.key === "currency" ? "其他货币资产" : category.label,
         items,
         item_count: items.length,
         non_zero_count: items.filter((item) => Number(item.count ?? 0) !== 0 || item.value).length,
@@ -175,6 +177,15 @@ function dedupeItems(items: CountItem[]) {
     result.push(item);
   }
   return result;
+}
+
+function normalizeAssetItem(item: CountItem): CountItem {
+  const label = item.key === "gouyu_card" || item.label === "勾玉卡" ? "永久勾玉卡" : item.label;
+  return label === item.label ? item : { ...item, label };
+}
+
+function assetIdentity(item: CountItem) {
+  return item.key || item.label;
 }
 
 function isDisplayableAssetItem(item: CountItem) {
