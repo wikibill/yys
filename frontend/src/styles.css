@@ -277,6 +277,10 @@
     @apply fixed bottom-5 right-5 z-[80] inline-flex items-center gap-2 rounded-full border border-[#8b5e34] bg-[#7a4a24] px-5 py-3 text-sm font-black text-white shadow-soft backdrop-blur transition hover:bg-[#5f391c] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-200;
   }
 
+  .back-to-top-floating-button {
+    @apply fixed bottom-20 right-5 z-[80] inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#8b5e34] bg-white/95 text-[#7a4a24] shadow-soft backdrop-blur transition hover:-translate-y-0.5 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-200;
+  }
+
   .status-pill-success {
     @apply border-emerald-100 text-success;
   }
@@ -1116,11 +1120,11 @@
   }
 
   .damage-suit-grid {
-    @apply mt-4 grid auto-rows-fr grid-cols-1 items-stretch gap-3 lg:grid-cols-2;
+    @apply mt-4 columns-1 gap-3 lg:columns-2;
   }
 
   .damage-suit-card {
-    @apply flex min-w-0 flex-col rounded-2xl border border-line bg-white/85 p-4;
+    @apply mb-3 inline-flex w-full min-w-0 break-inside-avoid flex-col rounded-2xl border border-line bg-white/85 p-4 align-top;
   }
 
   .damage-suit-card h3 {
@@ -1128,7 +1132,7 @@
   }
 
   .damage-ranked-card {
-    @apply lg:col-span-2;
+    column-span: all;
   }
 
   .damage-build-row {

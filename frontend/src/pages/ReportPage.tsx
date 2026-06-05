@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Boxes, ChartNoAxesCombined, Coins, ExternalLink, Globe, Images, ScrollText, Sparkles, UserRound } from "lucide-react";
+import { ArrowUp, Boxes, ChartNoAxesCombined, Coins, ExternalLink, Globe, Images, ScrollText, Sparkles, UserRound } from "lucide-react";
 import { fetchPveData, fetchQuickReport, fetchRenderedSummary, fetchReport } from "../api/client";
 import { AssetList } from "../components/assets/AssetList";
 import { SectionCard } from "../components/common/SectionCard";
@@ -303,6 +303,9 @@ export function ReportPage() {
           </>
         )}
       </main>
+      <button aria-label="返回顶部" className="back-to-top-floating-button" onClick={scrollToTop} title="返回顶部" type="button">
+        <ArrowUp className="h-5 w-5" />
+      </button>
       {view && canShowReport && url ? (
         <button className="official-floating-button" onClick={() => openOfficialListing(url)} type="button">
           <ExternalLink className="h-4 w-4" />
@@ -316,6 +319,10 @@ export function ReportPage() {
 function openOfficialListing(url: string | undefined) {
   if (!url) return;
   window.open(url, "_blank", "noopener,noreferrer");
+}
+
+function scrollToTop() {
+  window.scrollTo({ behavior: "smooth", top: 0 });
 }
 
 function PveReadyBanner({ onJump, pinned }: { onJump: () => void; pinned: boolean }) {
