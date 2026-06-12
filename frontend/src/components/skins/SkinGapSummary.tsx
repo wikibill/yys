@@ -5,6 +5,7 @@ import { Badge } from "../ui/Badge";
 import { Panel, PanelHeader } from "../ui/Panel";
 
 type SkinCategory = ReportView["skins"]["categories"][number];
+type SpecialSkinCard = ReportView["skins"]["special_skin_cards"][number];
 type ValuableFrame = ReportView["frames"]["valuable"][number];
 
 export function SkinGapSummary({
@@ -50,6 +51,11 @@ export function SkinGapSummary({
       </Panel>
 
       <div className="skin-category-grid">
+        {skins.special_skin_cards.length > 0 && (
+          <div className="skin-category-slot">
+            <SpecialSkinCardPanel cards={skins.special_skin_cards} />
+          </div>
+        )}
         {skins.categories.map((category) => (
           <div className="skin-category-slot" key={category.key}>
             <SkinCategoryCard category={category} />
@@ -82,12 +88,44 @@ function SkinCategoryCard({ category }: { category: SkinCategory }) {
         <>
           <small>{category.display_mode === "missing" ? "尚未拥有" : "已经拥有"}</small>
           <div className="skin-chip-grid">
-            {items.map((skin) => <span key={skin.id}>{skin.name ?? skin.id}</span>)}
+            {items.map((skin) => (
+              <span className="skin-item-chip" key={skin.id}>
+                <b>{skin.name ?? skin.id}</b>
+                <em>{skin.id}</em>
+              </span>
+            ))}
           </div>
         </>
       ) : (
         <small>{category.complete ? "这一类已经齐全" : "暂无可展示摘要"}</small>
       )}
+    </article>
+  );
+}
+
+function SpecialSkinCardPanel({ cards }: { cards: SpecialSkinCard[] }) {
+  return (
+    <article className="skin-category-card skin-special-card-panel">
+      <header>
+        <div>
+          <span className="skin-category-icon">
+            <WandSparkles className="h-4 w-4" />
+            特殊皮肤券
+          </span>
+          <h3>典藏与特殊皮肤券</h3>
+        </div>
+        <Badge tone="success">{cards.length} 类</Badge>
+      </header>
+      <p>藏宝阁公开数据中识别到的可兑换或保留皮肤券。</p>
+      <small>已经拥有</small>
+      <div className="skin-chip-grid">
+        {cards.map((card) => (
+          <span className="skin-item-chip" key={`${card.source}-${card.id}`}>
+            <b>{card.name ?? card.id}</b>
+            <em>{card.count > 1 ? `x ${card.count}` : card.id}</em>
+          </span>
+        ))}
+      </div>
     </article>
   );
 }
@@ -111,7 +149,10 @@ function FrameCategoryCard({ frames }: { frames: ValuableFrame[] }) {
           <small>已经拥有</small>
           <div className="skin-chip-grid">
             {frames.map((frame) => (
-              <span key={frame.id}>{frame.name}{frame.count > 1 ? ` × ${frame.count}` : ""}</span>
+              <span className="skin-item-chip" key={frame.id}>
+                <b>{frame.name}</b>
+                <em>{frame.count > 1 ? `x ${frame.count}` : frame.id}</em>
+              </span>
             ))}
           </div>
         </>

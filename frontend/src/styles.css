@@ -753,6 +753,10 @@
     @apply border-sky-200 bg-sky-50/70;
   }
 
+  .skin-special-card-panel {
+    @apply border-amber-200 bg-amber-50/70;
+  }
+
   .skin-category-slot {
     @apply relative min-h-[228px];
   }
@@ -862,6 +866,18 @@
   .skin-chip-grid span,
   .damage-item-list span {
     @apply rounded-xl border border-amber-100 bg-amber-50 px-2.5 py-1 text-xs font-bold text-[#713a2b];
+  }
+
+  .skin-chip-grid .skin-item-chip {
+    @apply flex min-w-0 flex-col items-start gap-0.5 rounded-xl bg-white/75 leading-4;
+  }
+
+  .skin-item-chip b {
+    @apply max-w-full truncate font-black;
+  }
+
+  .skin-item-chip em {
+    @apply text-[10px] font-bold not-italic text-muted;
   }
 
   .skin-special-panel {
